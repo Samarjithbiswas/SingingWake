@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SingingWake: a wind tunnel you can hear</title>
+<meta name="description" content="Draw any shape, watch the air flow round it, and hear the tone its eddies make, calculated from the solved forces.">
+<link rel="canonical" href="https://samarjithbiswas.github.io/SingingWake/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SingingWake">
+<meta property="og:title" content="SingingWake: a wind tunnel you can hear">
+<meta property="og:description" content="Draw any shape, watch the air flow round it, and hear the tone its eddies make, calculated from the solved forces.">
+<meta property="og:url" content="https://samarjithbiswas.github.io/SingingWake/">
+<meta property="og:image" content="https://samarjithbiswas.github.io/SingingWake/media/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Computed air speed around a round wire, with eddies leaving it in turn">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='9' cy='16' r='6' fill='%23243140'/%3E%3Cpath d='M18 16q3-9 6 0t6 0' fill='none' stroke='%230b5cad' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1 id="title">SingingWake</h1>
+  <p>Draw a shape in the wind. The air is solved live, and you hear the tone its eddies make.</p>
+</header>
+
+<main>
+<div id="problem" role="alert" hidden></div>
+<div id="app">
+  <section id="tunnel" aria-label="Wind tunnel">
+    <div id="stage">
+      <canvas id="view" aria-label="Computed flow, wind from left to right. Draw here."></canvas>
+      <canvas id="over" aria-hidden="true"></canvas>
+    </div>
+    <div class="row" id="fields"><button data-f="speed">Speed</button><button data-f="vorticity">Vorticity</button><button data-f="pressure">Pressure</button><span id="barName"></span></div>
+    <div id="bar"><canvas id="barCanvas" aria-hidden="true"></canvas></div>
+    <canvas id="force" role="img" aria-label="Force on the shape against time"></canvas>
+  </section>
+
+  <div id="side">
+  <section id="listen" aria-label="Sound">
+    <button id="sound" class="main" aria-pressed="false">Hear it</button>
+    <div id="note"><b id="noteName">...</b><span id="noteHz">waiting for the flow</span></div>
+    <label class="slim">Volume <input id="volume" type="range" min="0" max="1" step="0.01" value="0.5"></label>
+    <p id="hint" role="status"></p>
+  </section>
+
+  <section aria-label="Shape">
+    <div class="row">
+      <button id="draw" aria-pressed="true">Draw</button><button id="erase" aria-pressed="false">Erase</button><button id="clear">Clear</button>
+    </div>
+    <div class="row" id="presets"></div>
+    <form class="row" id="nameForm"><input id="name" maxlength="12" placeholder="Type your name" aria-label="Type your name" autocomplete="off"><button>Put it in the wind</button></form>
+    <p id="about"></p>
+  </section>
+
+  <section class="sliders" aria-label="Wind and size">
+    <label><span>Wind speed <output id="windOut"></output></span><input id="wind" type="range" min="1" max="60" step="0.5"></label>
+    <label><span>Height of the shape <output id="sizeOut"></output></span><input id="size" type="range" min="0" max="100" step="0.5"></label>
+  </section>
+
+  <section id="quieten" hidden aria-label="Quieten the wire">
+    <h2>Can you quieten it?</h2>
+    <div class="row" id="tails"></div>
+    <table id="compare"><thead><tr><th>Behind the wire</th><th>Tone</th><th>Level against the bare wire</th></tr></thead><tbody></tbody></table>
+    <p class="small">Spiral strips and tapers, as seen on chimneys and aerials, change along the length of the wire. This flow has no such direction, so they cannot be shown here.</p>
+  </section>
+
+  </div>
+  <details id="details">
+    <summary>Details</summary>
+    <div class="grid">
+      <div><h3>Picture</h3><div class="row"><button id="grid" aria-pressed="false">Show grid</button><button id="pause" aria-pressed="false">Pause</button></div></div>
+      <div><h3>Listen from</h3><div class="row" id="angles"><button data-a="90">Above</button><button data-a="45">45°</button><button data-a="0">Downwind</button></div>
+        <p class="small">From above you hear the up and down force. From downwind you hear the drag, which beats twice for every pair of eddies, so the note is an octave higher.</p></div>
+      <div><h3>Reynolds number of the solved flow</h3><div class="row" id="reynolds"><button data-r="60">60</button><button data-r="100">100</button><button data-r="150">150</button><button data-r="250">250</button></div>
+        <p class="small" id="reText"></p></div>
+    </div>
+    <h3>Spectrum of the sound</h3>
+    <canvas id="spectrum" role="img" aria-label="Spectrum of the calculated sound"></canvas>
+    <p class="small" id="numbers"></p>
+  </details>
+
+  <div class="row" id="actions"><button id="record">Record a 12 s video</button><button id="share">Copy a link to this shape</button><span id="said" role="status"></span></div>
+</div>
+
+<article>
+  <h2>What am I hearing?</h2>
+  <p>Air cannot turn sharply behind a blunt shape, so it rolls up into eddies that leave from one side and then the other. Each one tugs the shape. A force that changes makes sound, and the faster it changes the louder it is.</p>
+  <p class="eq">p(t) = <span class="frac"><i>1</i><i>4π c r</i></span> <span class="frac"><i>d</i><i>dt</i></span> F(t)</p>
+  <p>Here p is the sound pressure far away, F the force on the shape toward you, r the distance and c the speed of sound. This is Curle's result of 1955 for a body much smaller than its sound wave. The page finds F from the solved flow at every fourth step and plays its rate of change. No sound is added. The ready-made shapes begin from a flow that this same program solved earlier, so they sound at once.</p>
+  <p>The solver runs slower than life, often by hundreds of times. The page takes the last few seconds of the force, speeds it up to the true rate for the size and wind you chose, and keeps joining on new flow as it is solved. While a shape of your own settles, you go on hearing the one before it.</p>
+  <h2>What to trust, and what not to</h2>
+  <ul>
+    <li>The flow is flat (two-dimensional) and thick (a Reynolds number near 150, where a real 4 mm wire in a 10 m/s wind has about 2,700). Pitch then carries over well for simple blunt shapes, because pitch times size divided by wind speed changes little. For a round wire, expect the real note to be about a tenth higher.</li>
+    <li>Loudness in decibels is not predicted. Only the difference between two shapes in the same wind is shown. In real air the eddies are less regular, so expect a smaller difference.</li>
+    <li>The hiss of real wind is missing, because small-scale turbulence is not in the calculation.</li>
+    <li>The tunnel is small, so its edges shift the pitch a little, and more for tall shapes. The measured amount is in the <a href="README.md">README</a>, with the other checks.</li>
+    <li>Wings, cars and letters are for play. Their real flow is three-dimensional.</li>
+  </ul>
+</article>
+</main>
+<footer><a href="https://samarjithbiswas.com">samarjithbiswas.com</a> <span><a href="https://github.com/Samarjithbiswas/SingingWake">Code</a>, MIT licence. Nothing you draw leaves this page.</span></footer>
+<script src="js/name.js"></script><script src="js/solver.js"></script><script src="js/sound.js"></script><script src="js/shapes.js"></script><script src="js/start.js"></script><script src="js/app.js"></script>
+</body>
+</html>

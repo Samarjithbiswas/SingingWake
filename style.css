@@ -1,0 +1,37 @@
+:root { --ink:#17212c; --soft:#55616e; --line:#d5dbe2; --blue:#0b5cad; --panel:#f4f6f8; }
+* { box-sizing:border-box; }
+body { margin:0; background:#fff; color:var(--ink); font:16px/1.5 system-ui,"Segoe UI",Roboto,Arial,sans-serif; }
+header, main, footer { max-width:1480px; margin:0 auto; padding:0 16px; }
+header { padding-top:14px; } h1 { font-size:1.35rem; margin:0; } header p { margin:0 0 10px; color:var(--soft); }
+h2 { font-size:1.1rem; margin:22px 0 6px; } h3 { font-size:.9rem; margin:10px 0 6px; }
+#stage { position:relative; aspect-ratio:576/320; background:#fff; border:1px solid var(--line); }
+#stage canvas { position:absolute; inset:0; width:100%; height:100%; } #view { touch-action:none; cursor:crosshair; } #over { pointer-events:none; }
+#fields { margin:8px 0 6px; } #fields button { min-height:36px; padding:4px 12px; } #barName { font-size:.87rem; color:var(--soft); margin-left:auto; } #bar { padding-top:5px; } #barCanvas { display:block; width:100%; height:36px; }
+#force { display:block; width:100%; height:120px; } #spectrum { display:block; width:100%; height:110px; }
+button, input:not([type=range]) { font:inherit; min-height:42px; padding:6px 14px; border:1px solid #aab4bf; border-radius:6px; background:#fff; color:var(--ink); }
+button { cursor:pointer; } button:hover { background:var(--panel); } button[aria-pressed=true] { background:#e2edf8; border-color:var(--blue); color:#083f78; }
+:focus-visible { outline:3px solid #7db2e8; outline-offset:1px; }
+button.main, button.main[aria-pressed=true] { background:var(--blue); border-color:var(--blue); color:#fff; font-weight:600; min-width:120px; } button.main:hover { background:#094a8c; }
+button:disabled { opacity:.55; cursor:default; }
+.row { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; align-items:center; }
+#listen { display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px; margin:8px 0; }
+#note { min-width:12.5em; } #note b { font-size:1.7rem; margin-right:10px; font-variant-numeric:tabular-nums; } #note span { color:var(--soft); font-variant-numeric:tabular-nums; }
+.slim { display:flex; align-items:center; gap:8px; color:var(--soft); } #hint { flex-basis:100%; margin:0; color:#8a4100; } #hint:empty { display:none; }
+.sliders { display:grid; grid-template-columns:1fr 1fr; gap:8px 24px; margin:10px 0; } .sliders span { display:flex; justify-content:space-between; } output { font-weight:600; font-variant-numeric:tabular-nums; }
+input[type=range] { width:100%; accent-color:var(--blue); height:28px; } .slim input { width:110px; }
+#nameForm input { flex:1 1 180px; max-width:260px; }
+#quieten, details { border:1px solid var(--line); border-radius:6px; padding:4px 14px 10px; margin:14px 0; } #quieten h2 { margin-top:8px; }
+summary { cursor:pointer; padding:8px 0; font-weight:600; } .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:4px 28px; }
+.small { font-size:.87rem; color:var(--soft); margin:6px 0; } table { border-collapse:collapse; width:100%; max-width:640px; font-variant-numeric:tabular-nums; font-size:.93rem; } th,td { text-align:left; padding:5px 12px 5px 0; border-bottom:1px solid var(--line); } th { color:var(--soft); font-weight:500; }
+article { max-width:70ch; } .eq { font:italic 1.2rem Georgia,serif; } .frac { display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; line-height:1.25; } .frac i:first-child { border-bottom:1px solid; padding:0 4px; }
+#problem { border:1px solid #c98a4b; background:#fff7ee; padding:12px 16px; border-radius:6px; margin:12px 0; }
+footer { display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; color:var(--soft); font-size:.87rem; padding-top:18px; padding-bottom:26px; } a { color:var(--blue); }
+@media (max-width:600px) { #force { height:120px; } .sliders { grid-template-columns:1fr; gap:4px; } #note { min-width:0; flex:1; white-space:nowrap; } .slim { flex-basis:100%; } .slim input { flex:1; } #listen { gap:8px 12px; } button { padding:6px 11px; } }
+/* Wide screens: controls beside the picture, and the picture no taller than the window allows. */
+@media (min-width:1000px) {
+  header { display:flex; align-items:baseline; gap:18px; } header p { margin:0 0 8px; }
+  #app { display:grid; grid-template-columns:minmax(0,calc((100vh - 300px)*1.8)) minmax(330px,430px); gap:0 26px; justify-content:start; } #details, #actions { grid-column:1/-1; }
+  #side { max-height:calc(100vh - 60px); overflow-y:auto; padding-right:6px; } #side > section:first-child { margin-top:0; }
+  .sliders { grid-template-columns:1fr; gap:2px; } #side button, #side input:not([type=range]) { min-height:36px; padding:4px 11px; font-size:.95rem; } #side button.main { min-height:46px; font-size:1rem; } .slim { flex-basis:100%; } .slim input { flex:1; }
+  #note { min-width:0; } #compare { font-size:.87rem; }
+}

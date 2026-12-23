@@ -1,0 +1,57 @@
+<!doctype html><meta charset="utf-8"><title>Solver checks</title>
+<canvas id="c" width="16" height="16"></canvas>
+<script src="../js/name.js"></script><script src="../js/solver.js"></script><script src="../js/sound.js"></script>
+<script>
+const gl = document.getElementById('c').getContext('webgl2');
+const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+window.gpu = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'unknown';
+let run = null;
+
+function disc(W, H, cx, cy, D) {
+  const m = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if ((x - cx) ** 2 + (y - cy) ** 2 < D * D / 4) m[y * W + x] = 1;
+  return m;
+}
+// Set up a cylinder in a wind. Advance it in slices so that the caller can rest the graphics chip.
+window.setup = o => {
+  const W = o.W, H = o.H, D = o.D, U = o.U || 0.1, nu = U * D / o.Re;
+  const s = new WindTunnel.Solver(gl, { W, H, U, nu, every: o.every || 4, ...(o.opt || {}) });
+  const cx = o.cx || Math.round(W * 0.25), cy = H / 2 - 0.5;
+  if (o.shape === 'square') { const m = new Uint8Array(W * H); for (let y = H / 2 - D / 2; y < H / 2 + D / 2; y++) m.fill(1, y * W + cx - D / 2, y * W + cx + D / 2); s.setMask(m); }
+  else s.setMask(disc(W, H, cx, cy, D), o.smooth ? (x, y) => (x - cx) ** 2 + (y - cy) ** 2 < D * D / 4 : null);
+  const log = new WindTunnel.ForceLog(400000);
+  s.onForce = p => log.push(p, 2 / (U * U * D));
+  s.uy = 0.2 * U; s.reset();
+  run = { s, log, D, U, every: o.every || 4, kick: Math.round(8 * D / U) };
+  return s.storage;
+};
+window.advance = (steps, ms) => {
+  const t = performance.now(), r = run; let n = 0;
+  while (n < steps && performance.now() - t < ms) {
+    r.s.uy = r.s.steps < r.kick ? 0.2 * r.U * Math.sin(2 * Math.PI * r.s.steps / r.kick) : 0;
+    r.s.step(64); n += 64; r.s.poll(true);
+  }
+  return { n, total: r.s.steps, seconds: (performance.now() - t) / 1000, bad: !isFinite(r.log.x[r.log.length - 1]) };
+};
+// Read the last `cycles` shedding cycles of the record.
+window.result = window_ => {
+  const { log, D, U, every } = run, dt = every * U / D, n = Math.round(window_ / dt), a = log.length - n;
+  let cd = 0, cl = 0; for (let i = a; i < log.length; i++) { cd += log.x[i]; cl += log.y[i]; } cd /= n; cl /= n;
+  let v = 0, top = 0; for (let i = a; i < log.length; i++) { v += (log.y[i] - cl) ** 2; top = Math.max(top, Math.abs(log.y[i] - cl)); }
+  const w = WindTunnel.waveform(log, dt, Math.PI / 2, window_), sp = WindTunnel.spectrum(w, dt), p = WindTunnel.peak(sp, 0.03, 1);
+  // second opinion on the frequency: upward zero crossings of the lift
+  const z = []; for (let i = a + 1; i < log.length; i++) { const p0 = log.y[i - 1] - cl, p1 = log.y[i] - cl; if (p0 < 0 && p1 >= 0) z.push(i - 1 + p0 / (p0 - p1)); }
+  const px = run.s.readField(); let mass = 0, count = 0;
+  for (let i = 0; i < run.s.mask.length; i++) if (!run.s.mask[i]) { mass += px[4 * i + 1]; count++; }
+  return { St: p.f, StZero: z.length > 2 ? (z.length - 1) / ((z[z.length - 1] - z[0]) * dt) : 0, Cd: cd, ClMean: cl, ClAmp: top, ClRms: Math.sqrt(v / n),
+    waveRms: WindTunnel.rms(w), densityDrift: mass / count, steps: run.s.steps };
+};
+// Closed box: a cylinder in a periodic box with no inlet, outlet or absorbing layer must keep its mass.
+window.massTest = (steps, smooth) => {
+  const W = 128, H = 128, s = new WindTunnel.Solver(gl, { W, H, U: 0.1, nu: 0.02, periodic: true });
+  s.setMask(disc(W, H, 64, 63.5, 24), smooth ? (x, y) => (x - 64) ** 2 + (y - 63.5) ** 2 < 144 : null); s.reset();
+  const sum = () => { const p = s.readField(); let m = 0, n = 0; for (let i = 0; i < W * H; i++) if (!s.mask[i]) { m += 1 + p[4 * i + 1]; n++; } return [m, n]; };
+  s.step(1); const [m0, n] = sum(); for (let i = 0; i < steps; i += 64) { s.step(64); gl.finish(); }
+  return { cells: n, before: m0, after: sum()[0], relative: (sum()[0] - m0) / m0, steps };
+};
+</script>
